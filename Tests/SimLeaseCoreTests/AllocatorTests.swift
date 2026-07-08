@@ -50,17 +50,17 @@ final class AllocatorTests: XCTestCase {
     }
 
     func testClaimPrefersIPhone17Pro() throws {
-        let result = try makeAllocator().claim(req("TEF-1"))
+        let result = try makeAllocator().claim(req("APP-1"))
         XCTAssertEqual(result.udid, "AAA")
         XCTAssertFalse(result.created)
-        XCTAssertTrue(runner.calls.contains(["xcrun", "simctl", "rename", "AAA", "🔒 TEF-1 · iPhone 17 Pro"]))
+        XCTAssertTrue(runner.calls.contains(["xcrun", "simctl", "rename", "AAA", "🔒 APP-1 · iPhone 17 Pro"]))
     }
 
     func testStickyReclaimSameWorkdirReusesAndRenews() throws {
         let alloc = makeAllocator()
-        _ = try alloc.claim(req("TEF-1"))
+        _ = try alloc.claim(req("APP-1"))
         now = now.addingTimeInterval(3600)
-        let second = try alloc.claim(req("TEF-1"))
+        let second = try alloc.claim(req("APP-1"))
         XCTAssertEqual(second.udid, "AAA")
         XCTAssertTrue(second.reused)
         let lease = try loadRegistry().leases["AAA"]
@@ -69,16 +69,16 @@ final class AllocatorTests: XCTestCase {
 
     func testSecondWorkdirGetsDifferentDevice() throws {
         let alloc = makeAllocator()
-        _ = try alloc.claim(req("TEF-1", workdir: wt("wt-a")))
-        let second = try alloc.claim(req("TEF-2", workdir: wt("wt-b")))
+        _ = try alloc.claim(req("APP-1", workdir: wt("wt-a")))
+        let second = try alloc.claim(req("APP-2", workdir: wt("wt-b")))
         XCTAssertEqual(second.udid, "BBB")
     }
 
     func testExpiredLeaseIsReclaimableAndNameRestored() throws {
         let alloc = makeAllocator()
-        _ = try alloc.claim(req("TEF-1", workdir: wt("wt-a")))
+        _ = try alloc.claim(req("APP-1", workdir: wt("wt-a")))
         now = now.addingTimeInterval(8000)
-        let second = try alloc.claim(req("TEF-2", workdir: wt("wt-b")))
+        let second = try alloc.claim(req("APP-2", workdir: wt("wt-b")))
         XCTAssertEqual(second.udid, "AAA")
         XCTAssertTrue(runner.calls.contains(["xcrun", "simctl", "rename", "AAA", "iPhone 17 Pro"]))
     }
@@ -90,19 +90,19 @@ final class AllocatorTests: XCTestCase {
             #"{"runtimes": [{"identifier": "rt-26", "name": "iOS 26.0", "version": "26.0", "isAvailable": true}]}"#, stderr: ""))
         runner.setResponse("xcrun simctl create", ProcessResult(status: 0, stdout: "NEW\n", stderr: ""))
         let alloc = makeAllocator()
-        _ = try alloc.claim(req("TEF-1", workdir: wt("wt-a")))
-        _ = try alloc.claim(req("TEF-2", workdir: wt("wt-b")))
-        let third = try alloc.claim(req("TEF-3", workdir: wt("wt-c")))
+        _ = try alloc.claim(req("APP-1", workdir: wt("wt-a")))
+        _ = try alloc.claim(req("APP-2", workdir: wt("wt-b")))
+        let third = try alloc.claim(req("APP-3", workdir: wt("wt-c")))
         XCTAssertEqual(third.udid, "NEW")
         XCTAssertTrue(third.created)
         XCTAssertTrue(runner.calls.contains {
-            Array($0.prefix(4)) == ["xcrun", "simctl", "create", "🔒 TEF-3 · iPhone 17 Pro"]
+            Array($0.prefix(4)) == ["xcrun", "simctl", "create", "🔒 APP-3 · iPhone 17 Pro"]
         })
     }
 
     func testReleaseRestoresNameAndDeletesOnlyCreatedSims() throws {
         let alloc = makeAllocator()
-        _ = try alloc.claim(req("TEF-1"))
+        _ = try alloc.claim(req("APP-1"))
         let released = try alloc.release(workdir: wt("wt-a"), udid: nil, label: nil)
         XCTAssertEqual(released?.originalName, "iPhone 17 Pro")
         XCTAssertTrue(runner.calls.contains(["xcrun", "simctl", "rename", "AAA", "iPhone 17 Pro"]))
@@ -112,7 +112,7 @@ final class AllocatorTests: XCTestCase {
 
     func testRenewExtendsLease() throws {
         let alloc = makeAllocator()
-        _ = try alloc.claim(req("TEF-1"))
+        _ = try alloc.claim(req("APP-1"))
         now = now.addingTimeInterval(3600)
         let renewed = try alloc.renew(workdir: wt("wt-a"), ttl: 7200)
         XCTAssertEqual(renewed?.expiresAt, now.addingTimeInterval(7200))
@@ -123,7 +123,7 @@ final class AllocatorTests: XCTestCase {
         let workdir = dir.appendingPathComponent("gone")
         try FileManager.default.createDirectory(at: workdir, withIntermediateDirectories: true)
         let alloc = makeAllocator()
-        _ = try alloc.claim(req("TEF-1", workdir: workdir.path))
+        _ = try alloc.claim(req("APP-1", workdir: workdir.path))
         XCTAssertEqual(try alloc.gc(), [])
         try FileManager.default.removeItem(at: workdir)
         XCTAssertEqual(try alloc.gc(), [])
@@ -135,12 +135,12 @@ final class AllocatorTests: XCTestCase {
     func testStatusListsLeasesWithDeviceState() throws {
         stubDevices([("AAA", "iPhone 17 Pro", "Booted"), ("BBB", "iPhone 16 Pro", "Shutdown")])
         let alloc = makeAllocator()
-        _ = try alloc.claim(req("TEF-1"))
+        _ = try alloc.claim(req("APP-1"))
         let rows = try alloc.status()
         XCTAssertEqual(rows.count, 1)
         XCTAssertEqual(rows[0].udid, "AAA")
         XCTAssertEqual(rows[0].state, "Booted")
-        XCTAssertEqual(rows[0].lease.label, "TEF-1")
+        XCTAssertEqual(rows[0].lease.label, "APP-1")
     }
 
     func testParallelClaimsGetDistinctUDIDs() throws {

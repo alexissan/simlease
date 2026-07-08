@@ -20,7 +20,7 @@ final class RegistryTests: XCTestCase {
         let url = dir.appendingPathComponent("registry.json")
         var reg = Registry.empty
         reg.leases["UDID-1"] = Lease(
-            label: "TEF-1 checkout", agent: "claude-code", workdir: "/tmp/wt",
+            label: "APP-1 checkout", agent: "claude-code", workdir: "/tmp/wt",
             originalName: "iPhone 17 Pro", renamed: true, created: false,
             claimedAt: Date(timeIntervalSince1970: 1_000_000),
             expiresAt: Date(timeIntervalSince1970: 1_007_200))

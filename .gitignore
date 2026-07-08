@@ -3,3 +3,4 @@
 *.xcodeproj
 dist/
 .DS_Store
+docs/
