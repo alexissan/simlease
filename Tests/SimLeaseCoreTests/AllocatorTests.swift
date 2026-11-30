@@ -83,6 +83,22 @@ final class AllocatorTests: XCTestCase {
         XCTAssertTrue(runner.calls.contains(["xcrun", "simctl", "rename", "AAA", "iPhone 17 Pro"]))
     }
 
+    func testFallbackSkipsIPhoneDuo() throws {
+        stubDevices([("AAA", "iPhone 17 Pro", "Shutdown"), ("DUO", "iPhone Duo", "Booted"),
+                     ("AIR", "iPhone Air", "Shutdown")])
+        let alloc = makeAllocator()
+        _ = try alloc.claim(req("APP-1", workdir: wt("wt-a")))
+        let second = try alloc.claim(req("APP-2", workdir: wt("wt-b")))
+        XCTAssertEqual(second.udid, "AIR")
+    }
+
+    func testExplicitDeviceCanStillClaimIPhoneDuo() throws {
+        stubDevices([("AAA", "iPhone 17 Pro", "Shutdown"), ("DUO", "iPhone Duo", "Shutdown")])
+        let request = ClaimRequest(label: "APP-1", agent: "claude-code", workdir: wt("wt-a"),
+                                   deviceName: "iPhone Duo", ttl: 7200, rename: true)
+        XCTAssertEqual(try makeAllocator().claim(request).udid, "DUO")
+    }
+
     func testAllTakenCreatesCloneOnLatestRuntime() throws {
         runner.setResponse("xcrun simctl list -j devicetypes", ProcessResult(status: 0, stdout:
             #"{"devicetypes": [{"name": "iPhone 17 Pro", "identifier": "dt-17"}]}"#, stderr: ""))

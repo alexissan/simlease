@@ -54,7 +54,12 @@ public enum AllocatorError: Error, CustomStringConvertible {
 }
 
 public struct Allocator {
-    public static let defaultPreferred = ["iPhone 17 Pro", "iPhone 16 Pro", "iPhone 15 Pro"]
+    public static let defaultPreferred = ["iPhone 18 Pro", "iPhone 17 Pro", "iPhone 16 Pro", "iPhone 15 Pro"]
+    public static let excludedFromFallback = ["Duo"]
+
+    public static func isFallbackCandidate(_ name: String) -> Bool {
+        name.contains("iPhone") && !excludedFromFallback.contains { name.contains($0) }
+    }
     static let gcGrace: TimeInterval = 60
 
     let simctl: Simctl
@@ -140,7 +145,7 @@ public struct Allocator {
                 }
             }
             if chosen == nil, request.deviceName == nil {
-                chosen = available.first(where: { $0.name.contains("iPhone") }) ?? available.first
+                chosen = available.first(where: { Allocator.isFallbackCandidate($0.name) })
             }
 
             if let device = chosen {

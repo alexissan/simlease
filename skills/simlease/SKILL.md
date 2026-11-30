@@ -17,6 +17,8 @@ This machine uses [SimLease](https://github.com/alexissan/simlease) to coordinat
 
    Use the ticket ID or branch name as the label (omit `--label` to default to the git branch). The UDID is the only stdout output, so command substitution is safe.
 
+   **Never the iPhone Duo unless Alexis asks for it.** Its foldable screen distorts layout checks. `claim` already skips it; don't pass `--device "iPhone Duo"` on your own, and if a lease ever lands on one, `simlease release` and claim again.
+
 2. **The claim is sticky.** Re-running `simlease claim` from the same directory returns the same device — call it before every build instead of caching the UDID across sessions. Each claim renews the 2-hour lease.
 
 3. **Renew on long sessions.** If a task runs long between builds: `simlease renew`.

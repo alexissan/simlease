@@ -123,7 +123,7 @@ public struct Simctl {
             if let id = byName[name] { return (name, id) }
         }
         for deviceType in list {
-            if let name = deviceType["name"] as? String, name.contains("iPhone"),
+            if let name = deviceType["name"] as? String, Allocator.isFallbackCandidate(name),
                let id = deviceType["identifier"] as? String {
                 return (name, id)
             }
